@@ -1,0 +1,29 @@
+# Rust build artifacts
+target/
+*.o
+*.so
+*.dylib
+*.dll
+*.a
+*.lib
+
+# Cargo lock (binary projects should commit it, but stages are educational — optional)
+# Cargo.lock
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment
+.env
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
