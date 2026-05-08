@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NexusOps Stage 2 - Network Operations Platform</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#0f1923;color:#c9d1d9;min-height:100vh}
+header{background:#161b22;border-bottom:1px solid #30363d;padding:12px 24px;display:flex;align-items:center;justify-content:space-between}
+header h1{font-size:20px;color:#58a6ff}
+nav{display:flex;gap:4px;padding:8px 24px;background:#161b22;border-bottom:1px solid #30363d;flex-wrap:wrap}
+nav button{padding:6px 14px;border:1px solid transparent;background:0;color:#8b949e;cursor:pointer;border-radius:6px;font-size:13px;transition:all .15s}
+nav button:hover{color:#c9d1d9;background:#21262d}
+nav button.active{color:#58a6ff;border-color:#30363d;background:#1c2128}
+main{padding:20px 24px;max-width:1400px;margin:0 auto}
+section{display:none}
+section.active{display:block}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-bottom:20px}
+.stat-card{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:16px}
+.stat-card .label{color:#8b949e;font-size:12px;text-transform:uppercase}
+.stat-card .value{font-size:28px;font-weight:bold;color:#c9d1d9;margin-top:4px}
+.data-table{width:100%;border-collapse:collapse;background:#161b22;border:1px solid #30363d;border-radius:8px;overflow:hidden}
+.data-table th{background:#0d1117;color:#8b949e;font-weight:600;font-size:12px;text-transform:uppercase;padding:10px 14px;text-align:left;border-bottom:1px solid #30363d}
+.data-table td{padding:8px 14px;font-size:13px;border-bottom:1px solid #21262d}
+.data-table tr:hover{background:#1c2128}
+.badge{display:inline-block;padding:2px 8px;border-radius:12px;font-size:11px;font-weight:600}
+.badge-success{background:#1b3a1b;color:#3fb950}
+.badge-warning{background:#3a2f1b;color:#d2991d}
+.badge-danger{background:#3a1b1b;color:#f85149}
+.badge-info{background:#1b2d3a;color:#58a6ff}
+.badge-neutral{background:#21262d;color:#8b949e}
+.btn{padding:6px 14px;border:1px solid #30363d;background:#21262d;color:#c9d1d9;border-radius:6px;cursor:pointer;font-size:13px;transition:all .15s}
+.btn:hover{background:#30363d}
+.btn-primary{background:#1f6feb;border-color:#1f6feb;color:#fff}
+.btn-primary:hover{background:#388bfd}
+.btn-danger{color:#f85149}
+.btn-danger:hover{background:#3a1b1b;border-color:#f85149}
+.toolbar{display:flex;gap:8px;margin-bottom:16px;align-items:center;flex-wrap:wrap}
+.search-input{padding:6px 12px;background:#0d1117;border:1px solid #30363d;border-radius:6px;color:#c9d1d9;font-size:13px;min-width:200px}
+select{padding:6px 12px;background:#0d1117;border:1px solid #30363d;border-radius:6px;color:#c9d1d9;font-size:13px}
+.loading{text-align:center;padding:40px;color:#8b949e}
+.error{background:#3a1b1b;border:1px solid #f85149;color:#f85149;padding:12px 16px;border-radius:6px;margin-bottom:16px}
+.pagination{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:16px}
+.modal-overlay{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.7);z-index:100;justify-content:center;align-items:center}
+.modal-overlay.show{display:flex}
+.modal{background:#161b22;border:1px solid #30363d;border-radius:12px;padding:24px;max-width:600px;width:90%;max-height:80vh;overflow-y:auto}
+.modal h2{color:#58a6ff;margin-bottom:16px}
+.form-group{margin-bottom:12px}
+.form-group label{display:block;color:#8b949e;font-size:12px;margin-bottom:4px;text-transform:uppercase}
+.form-group input,.form-group select,.form-group textarea{width:100%;padding:8px 12px;background:#0d1117;border:1px solid #30363d;border-radius:6px;color:#c9d1d9;font-size:13px}
+.form-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+pre{background:#0d1117;border:1px solid #30363d;border-radius:4px;padding:12px;overflow-x:auto;font-size:12px;max-height:500px;overflow-y:auto}
+</style>
+</head>
+<body>
+<header>
+  <h1>NexusOps Stage 2</h1>
+  <span style="color:#8b949e;font-size:13px">Network Operations Platform v0.2.0</span>
+</header>
+
+<nav id="nav">
+  <button class="active" data-tab="dashboard">Dashboard</button>
+  <button data-tab="devices">Devices</button>
+  <button data-tab="ipam">IPAM</button>
+  <button data-tab="topology">Topology</button>
+  <button data-tab="alerts">Alerts</button>
+  <button data-tab="syslog">Syslog</button>
+  <button data-tab="backups">Backups</button>
+  <button data-tab="batch">Batch Tasks</button>
+  <button data-tab="resources">Resources</button>
+  <button data-tab="compliance">Compliance</button>
+</nav>
+
+<main>
+  <!-- Dashboard -->
+  <section id="dashboard" class="active">
+    <div class="stats-grid" id="dash-stats"></div>
+    <h3 style="margin:20px 0 12px">Recent Alerts</h3>
+    <div id="dash-alerts"></div>
+  </section>
+
+  <!-- Devices -->
+  <section id="devices">
+    <div class="toolbar">
+      <button class="btn btn-primary" onclick="openDeviceModal()">+ Add Device</button>
+      <input class="search-input" placeholder="Search..." oninput="loadDevices()" id="dev-search">
+    </div>
+    <div id="devices-content"></div>
+  </section>
+
+  <!-- IPAM -->
+  <section id="ipam">
+    <nav style="margin-bottom:16px;display:flex;gap:8px" id="ipam-subnav">
+      <button class="btn active" data-ipam="subnets">Subnets</button>
+      <button class="btn" data-ipam="ips">IP Addresses</button>
+      <button class="btn" data-ipam="dhcp">DHCP Pools</button>
+    </nav>
+    <div id="ipam-content"></div>
+  </section>
+
+  <!-- Topology -->
+  <section id="topology">
+    <div class="toolbar">
+      <button class="btn btn-primary" onclick="loadTopology()">Refresh</button>
+    </div>
+    <div id="topology-content" style="background:#0d1117;border:1px solid #30363d;border-radius:8px;padding:20px;min-height:500px"></div>
+  </section>
+
+  <!-- Alerts -->
+  <section id="alerts">
+    <div class="toolbar">
+      <button class="btn btn-primary" onclick="openAlertRuleModal()">+ Add Rule</button>
+      <select onchange="loadAlertRules()" id="alert-severity-filter">
+        <option value="">All Severities</option>
+        <option value="critical">Critical</option>
+        <option value="high">High</option>
+        <option value="warning">Warning</option>
+        <option value="info">Info</option>
+      </select>
+    </div>
+    <h3 style="margin-bottom:12px">Alert Rules</h3>
+    <div id="alert-rules-content"></div>
+    <h3 style="margin:20px 0 12px">Active Alerts</h3>
+    <div id="alerts-content"></div>
+  </section>
+
+  <!-- Syslog -->
+  <section id="syslog">
+    <div class="toolbar">
+      <button class="btn btn-danger" onclick="clearSyslog()">Clear All</button>
+      <select onchange="loadSyslog()" id="syslog-sev-filter">
+        <option value="">All Severities</option>
+        <option value="emerg">Emergency</option>
+        <option value="alert">Alert</option>
+        <option value="crit">Critical</option>
+        <option value="err">Error</option>
+        <option value="warning">Warning</option>
+        <option value="notice">Notice</option>
+        <option value="info">Info</option>
+        <option value="debug">Debug</option>
+      </select>
+    </div>
+    <div id="syslog-content"></div>
+  </section>
+
+  <!-- Backups -->
+  <section id="backups">
+    <div class="toolbar">
+      <button class="btn btn-primary" onclick="openBackupModal()">+ Create Backup</button>
+    </div>
+    <div id="backups-content"></div>
+  </section>
+
+  <!-- Batch Tasks -->
+  <section id="batch">
+    <div class="toolbar">
+      <button class="btn btn-primary" onclick="openBatchModal()">+ Create Task</button>
+    </div>
+    <div id="batch-content"></div>
+  </section>
+
+  <!-- Resources -->
+  <section id="resources">
+    <div class="toolbar">
+      <select onchange="loadResources()" id="resource-device-filter">
+        <option value="">All Devices</option>
+      </select>
+    </div>
+    <div id="resources-content"></div>
+  </section>
+
+  <!-- Compliance -->
+  <section id="compliance">
+    <div class="toolbar">
+      <button class="btn btn-primary" onclick="openComplianceRuleModal()">+ Add Rule</button>
+      <button class="btn btn-primary" onclick="runCompliance()">Run Check</button>
+    </div>
+    <div id="compliance-summary"></div>
+    <h3 style="margin:16px 0 12px">Compliance Rules</h3>
+    <div id="compliance-rules-content"></div>
+    <h3 style="margin:16px 0 12px">Results</h3>
+    <div id="compliance-results-content"></div>
+  </section>
+</main>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal" id="modal-content"></div>
+</div>
+
+<script>
+const API = '';
+let currentPage = {};
+
+// ── Navigation ──
+document.getElementById('nav').addEventListener('click', e => {
+  if (e.target.tagName === 'BUTTON') {
+    document.querySelectorAll('#nav button').forEach(b => b.classList.remove('active'));
+    e.target.classList.add('active');
+    document.querySelectorAll('main > section').forEach(s => s.classList.remove('active'));
+    document.getElementById(e.target.dataset.tab).classList.add('active');
+    const tab = e.target.dataset.tab;
+    if (tab === 'dashboard') loadDashboard();
+    else if (tab === 'devices') loadDevices();
+    else if (tab === 'ipam') loadSubnets();
+    else if (tab === 'topology') loadTopology();
+    else if (tab === 'alerts') { loadAlertRules(); loadAlerts(); }
+    else if (tab === 'syslog') loadSyslog();
+    else if (tab === 'backups') loadBackups();
+    else if (tab === 'batch') loadBatchTasks();
+    else if (tab === 'resources') loadResources();
+    else if (tab === 'compliance') { loadComplianceRules(); loadComplianceResults(); loadComplianceSummary(); }
+  }
+});
+
+document.getElementById('ipam-subnav').addEventListener('click', e => {
+  if (e.target.dataset.ipam) {
+    document.querySelectorAll('#ipam-subnav button').forEach(b => b.classList.remove('active'));
+    e.target.classList.add('active');
+    if (e.target.dataset.ipam === 'subnets') loadSubnets();
+    else if (e.target.dataset.ipam === 'ips') loadIPs();
+    else if (e.target.dataset.ipam === 'dhcp') loadDhcpPools();
+  }
+});
+
+// ── API Helpers ──
+async function apiGet(path) {
+  const res = await fetch(API + path);
+  return res.json();
+}
+
+async function apiPost(path, body) {
+  const res = await fetch(API + path, {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify(body)
+  });
+  return res.json();
+}
+
+async function apiPut(path, body) {
+  const res = await fetch(API + path, {
+    method: 'PUT',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify(body)
+  });
+  return res.json();
+}
+
+async function apiDelete(path) {
+  const res = await fetch(API + path, {method:'DELETE'});
+  return res.json();
+}
+
+function renderTable(headers, rows, keys) {
+  let h = '<tr>' + headers.map(h => `<th>${h}</th>`).join('') + '</tr>';
+  let b = rows.map(r => {
+    return '<tr>' + keys.map(k => `<td>${r[k] !== undefined ? r[k] : ''}</td>`).join('') + '</tr>';
+  }).join('');
+  return `<table class="data-table">${h}${b}</table>`;
+}
+
+function renderPaginated(result, renderFn) {
+  if (result.code !== 0) return `<div class="error">${result.message}</div>`;
+  const d = result.data;
+  const html = renderFn(d.items);
+  const totalPages = d.total_pages || 1;
+  const page = d.page || 1;
+  return html + `
+    <div class="pagination">
+      <button class="btn" onclick="currentPage.cb(${page-1})" ${page<=1?'disabled':''}>Prev</button>
+      <span style="color:#8b949e">Page ${page} / ${totalPages} (${d.total} total)</span>
+      <button class="btn" onclick="currentPage.cb(${page+1})" ${page>=totalPages?'disabled':''}>Next</button>
+    </div>`;
+}
+
+// ── Dashboard ──
+async function loadDashboard() {
+  const [devRes, alertStatsRes] = await Promise.all([
+    apiGet('/api/devices?page=1&page_size=100'),
+    apiGet('/api/alerts/stats')
+  ]);
+  const devs = devRes.code===0 ? devRes.data.items : [];
+  const online = devs.filter(d=>d.status==='online').length;
+  const stats = alertStatsRes.code===0 ? alertStatsRes.data : {total:0,firing:0,acknowledged:0,resolved:0};
+  document.getElementById('dash-stats').innerHTML = `
+    <div class="stat-card"><div class="label">Total Devices</div><div class="value">${devs.length}</div></div>
+    <div class="stat-card"><div class="label">Online</div><div class="value" style="color:#3fb950">${online}</div></div>
+    <div class="stat-card"><div class="label">Firing Alerts</div><div class="value" style="color:#f85149">${stats.firing}</div></div>
+    <div class="stat-card"><div class="label">Resolved</div><div class="value">${stats.resolved}</div></div>
+  `;
+  const alertRes = await apiGet('/api/alerts?page=1&page_size=5&status=firing');
+  if (alertRes.code===0) {
+    document.getElementById('dash-alerts').innerHTML = renderTable(
+      ['ID','Device','Severity','Message','Status','Time'],
+      alertRes.data.items,
+      ['id','device_name','severity','message','status','triggered_at']
+    );
+  }
+}
+
+// ── Devices ──
+async function loadDevices(page=1) {
+  currentPage.cb = loadDevices;
+  const res = await apiGet(`/api/devices?page=${page}&page_size=15`);
+  document.getElementById('devices-content').innerHTML = renderPaginated(res, items => {
+    return renderTable(
+      ['ID','Name','Host','Type','Vendor','Model','Status','Location'],
+      items,
+      ['id','name','host','device_type','vendor','model','status','location']
+    );
+  });
+}
+
+function openDeviceModal() {
+  document.getElementById('modal-content').innerHTML = `
+    <h2>Add Device</h2>
+    <div class="form-group"><label>Name</label><input id="f-name"></div>
+    <div class="form-group"><label>Host / IP</label><input id="f-host"></div>
+    <div class="form-group"><label>Type</label><select id="f-type"><option>switch</option><option>router</option><option>firewall</option><option>load_balancer</option></select></div>
+    <div class="form-group"><label>Vendor</label><select id="f-vendor"><option>Cisco</option><option>Huawei</option><option>Juniper</option><option>PaloAlto</option><option>Fortinet</option><option>Other</option></select></div>
+    <div class="form-group"><label>Model</label><input id="f-model"></div>
+    <div class="form-group"><label>Status</label><select id="f-status"><option value="unknown">Unknown</option><option value="online">Online</option><option value="offline">Offline</option><option value="warning">Warning</option></select></div>
+    <div class="form-group"><label>Location</label><input id="f-location"></div>
+    <div class="form-actions">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="createDevice()">Create</button>
+    </div>`;
+  document.getElementById('modal-overlay').classList.add('show');
+}
+
+async function createDevice() {
+  const body = {
+    name: document.getElementById('f-name').value,
+    host: document.getElementById('f-host').value,
+    device_type: document.getElementById('f-type').value,
+    vendor: document.getElementById('f-vendor').value,
+    model: document.getElementById('f-model').value,
+    status: document.getElementById('f-status').value,
+    location: document.getElementById('f-location').value
+  };
+  const res = await apiPost('/api/devices', body);
+  if (res.code === 0) { closeModal(); loadDevices(); }
+  else alert('Error: ' + res.message);
+}
+
+function closeModal() { document.getElementById('modal-overlay').classList.remove('show'); }
+
+// ── IPAM ──
+async function loadSubnets(page=1) {
+  currentPage.cb = loadSubnets;
+  const res = await apiGet(`/api/subnets?page=${page}&page_size=15`);
+  document.getElementById('ipam-content').innerHTML = renderPaginated(res, items => {
+    return renderTable(
+      ['ID','Name','Network','Mask','Gateway','VLAN','Site'],
+      items, ['id','name','network','mask','gateway','vlan_id','site']
+    );
+  });
+}
+
+async function loadIPs(page=1) {
+  currentPage.cb = loadIPs;
+  const res = await apiGet(`/api/ips?page=${page}&page_size=15`);
+  document.getElementById('ipam-content').innerHTML = renderPaginated(res, items => {
+    return renderTable(
+      ['ID','Subnet ID','IP','Status','Hostname','Assigned To'],
+      items, ['id','subnet_id','ip','status','hostname','assigned_to']
+    );
+  });
+}
+
+async function loadDhcpPools(page=1) {
+  currentPage.cb = loadDhcpPools;
+  const res = await apiGet(`/api/dhcp-pools?page=${page}&page_size=15`);
+  document.getElementById('ipam-content').innerHTML = renderPaginated(res, items => {
+    return items.map(p => `<div style="background:#161b22;border:1px solid #30363d;border-radius:6px;padding:12px;margin-bottom:8px">
+      <strong>${p.name}</strong> (ID:${p.id}) — ${p.start_ip} - ${p.end_ip} | Gateway: ${p.gateway} | DNS: ${p.dns_servers} | Lease: ${p.lease_time}s | ${p.enabled?'<span class="badge badge-success">Enabled</span>':'<span class="badge badge-neutral">Disabled</span>'}
+    </div>`).join('');
+  });
+}
+
+// ── Topology ──
+async function loadTopology() {
+  const res = await apiGet('/api/topology');
+  if (res.code !== 0) {
+    document.getElementById('topology-content').innerHTML = `<div class="error">${res.message}</div>`;
+    return;
+  }
+  const g = res.data;
+  const nodes = g.nodes.map(n => `<div style="background:#161b22;border:1px solid #30363d;border-radius:6px;padding:12px;margin:4px;display:inline-block;min-width:150px">
+    <strong style="color:#58a6ff">${n.label}</strong><br>
+    <span style="font-size:12px;color:#8b949e">Type: ${n.node_type} | Pos: (${n.x},${n.y})</span>
+    ${n.device_id ? `<br><span style="font-size:12px;color:#8b949e">Device: #${n.device_id}</span>` : ''}
+  </div>`).join('');
+
+  const edges = g.edges.map(e => `<div style="font-size:12px;color:#8b949e;padding:4px 8px;margin:2px;background:#21262d;border-radius:4px;display:inline-block">
+    Node ${e.source_node_id} → Node ${e.target_node_id} (${e.source_port || '?'} → ${e.target_port || '?'})
+  </div>`).join('');
+
+  document.getElementById('topology-content').innerHTML = `
+    <h3 style="margin-bottom:12px">Network Topology</h3>
+    <div style="margin-bottom:16px"><strong>Nodes (${g.nodes.length})</strong></div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px">${nodes}</div>
+    <div style="margin-bottom:8px"><strong>Edges (${g.edges.length})</strong></div>
+    <div>${edges || '<span style="color:#8b949e">No edges</span>'}</div>
+  `;
+}
+
+// ── Alerts ──
+async function loadAlertRules(page=1) {
+  currentPage.cb = loadAlertRules;
+  const sev = document.getElementById('alert-severity-filter')?.value || '';
+  const res = await apiGet(`/api/alert-rules?page=${page}&page_size=15`);
+  document.getElementById('alert-rules-content').innerHTML = renderPaginated(res, items => {
+    return renderTable(
+      ['ID','Name','Metric','Condition','Severity','Enabled','Cooldown(s)'],
+      items, ['id','name','metric_type','condition','severity','enabled','cooldown_seconds']
+    );
+  });
+}
+
+async function loadAlerts(page=1) {
+  currentPage.cb = loadAlerts;
+  const res = await apiGet(`/api/alerts?page=${page}&page_size=15`);
+  document.getElementById('alerts-content').innerHTML = renderPaginated(res, items => {
+    return items.map(a => `<div style="background:#161b22;border:1px solid #30363d;border-radius:6px;padding:12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center">
+      <div>
+        <span class="badge badge-${a.severity==='critical'?'danger':a.severity==='warning'?'warning':'info'}">${a.severity}</span>
+        <strong style="margin-left:8px">${a.rule_name || 'N/A'}</strong>
+        <span style="margin-left:8px;color:#8b949e">${a.device_name}</span>
+        <div style="font-size:12px;color:#8b949e;margin-top:4px">${a.message}</div>
+        <div style="font-size:11px;color:#484f58">${a.triggered_at} | ${a.status}</div>
+      </div>
+      <div style="display:flex;gap:4px">
+        ${a.status==='firing' ? `<button class="btn" onclick="ackAlert(${a.id},'admin')">Ack</button><button class="btn btn-danger" onclick="resolveAlert(${a.id})">Resolve</button>` : ''}
+      </div>
+    </div>`).join('');
+  });
+}
+
+async function ackAlert(id, by) {
+  await apiPost(`/api/alerts/${id}/acknowledge`, {acknowledged_by:by});
+  loadAlerts();
+}
+
+async function resolveAlert(id) {
+  await apiPost(`/api/alerts/${id}/resolve`, {});
+  loadAlerts();
+}
+
+function openAlertRuleModal() {
+  document.getElementById('modal-content').innerHTML = `
+    <h2>Add Alert Rule</h2>
+    <div class="form-group"><label>Name</label><input id="f-rule-name"></div>
+    <div class="form-group"><label>Metric Type</label><select id="f-rule-metric"><option>cpu_usage</option><option>memory_usage</option><option>disk_usage</option><option>device_status</option><option>interface_status</option></select></div>
+    <div class="form-group"><label>Condition</label><input id="f-rule-condition" placeholder="value > 90"></div>
+    <div class="form-group"><label>Severity</label><select id="f-rule-severity"><option>critical</option><option>high</option><option>warning</option><option>info</option></select></div>
+    <div class="form-group"><label>Cooldown (seconds)</label><input id="f-rule-cooldown" value="300" type="number"></div>
+    <div class="form-actions">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="createAlertRule()">Create</button>
+    </div>`;
+  document.getElementById('modal-overlay').classList.add('show');
+}
+
+async function createAlertRule() {
+  const body = {
+    name: document.getElementById('f-rule-name').value,
+    metric_type: document.getElementById('f-rule-metric').value,
+    condition: document.getElementById('f-rule-condition').value,
+    severity: document.getElementById('f-rule-severity').value,
+    cooldown_seconds: parseInt(document.getElementById('f-rule-cooldown').value) || 300
+  };
+  const res = await apiPost('/api/alert-rules', body);
+  if (res.code === 0) { closeModal(); loadAlertRules(); }
+  else alert('Error: ' + res.message);
+}
+
+// ── Syslog ──
+async function loadSyslog(page=1) {
+  currentPage.cb = loadSyslog;
+  const sev = document.getElementById('syslog-sev-filter')?.value || '';
+  const params = new URLSearchParams({page, page_size: 20});
+  if (sev) params.set('severity', sev);
+  const res = await apiGet(`/api/syslog?${params}`);
+  document.getElementById('syslog-content').innerHTML = renderPaginated(res, items => {
+    return items.map(e => `<div style="font-size:13px;padding:6px 12px;border-bottom:1px solid #21262d;font-family:monospace">
+      <span style="color:#8b949e">${e.timestamp}</span>
+      <span style="color:#58a6ff;margin:0 8px">${e.source_ip}</span>
+      <span class="badge badge-neutral">${e.facility}.${e.severity}</span>
+      <span style="margin-left:8px">${e.message}</span>
+    </div>`).join('');
+  });
+}
+
+async function clearSyslog() {
+  if (confirm('Clear all syslog entries?')) {
+    await apiDelete('/api/syslog');
+    loadSyslog();
+  }
+}
+
+// ── Backups ──
+async function loadBackups(page=1) {
+  currentPage.cb = loadBackups;
+  const res = await apiGet(`/api/backups?page=${page}&page_size=15`);
+  document.getElementById('backups-content').innerHTML = renderPaginated(res, items => {
+    return renderTable(
+      ['ID','Device','Type','Version','Hash','Status','Date'],
+      items, ['id','device_name','config_type','version','hash','status','backup_date']
+    );
+  });
+}
+
+function openBackupModal() {
+  document.getElementById('modal-content').innerHTML = `
+    <h2>Create Backup</h2>
+    <div class="form-group"><label>Device ID</label><input id="f-backup-device" type="number"></div>
+    <div class="form-group"><label>Config Type</label><select id="f-backup-type"><option>running</option><option>startup</option></select></div>
+    <div class="form-actions">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="createBackup()">Create</button>
+    </div>`;
+  document.getElementById('modal-overlay').classList.add('show');
+}
+
+async function createBackup() {
+  const body = {
+    device_id: parseInt(document.getElementById('f-backup-device').value),
+    config_type: document.getElementById('f-backup-type').value
+  };
+  const res = await apiPost('/api/backups', body);
+  if (res.code === 0) { closeModal(); loadBackups(); }
+  else alert('Error: ' + res.message);
+}
+
+// ── Batch Tasks ──
+async function loadBatchTasks(page=1) {
+  currentPage.cb = loadBatchTasks;
+  const res = await apiGet(`/api/batch-tasks?page=${page}&page_size=15`);
+  document.getElementById('batch-content').innerHTML = renderPaginated(res, items => {
+    return renderTable(
+      ['ID','Name','Type','Status','Progress','Total','Created'],
+      items, ['id','name','task_type','status','completed','total','created_at']
+    );
+  });
+}
+
+function openBatchModal() {
+  document.getElementById('modal-content').innerHTML = `
+    <h2>Create Batch Task</h2>
+    <div class="form-group"><label>Name</label><input id="f-batch-name"></div>
+    <div class="form-group"><label>Task Type</label><select id="f-batch-type"><option>snmp_poll</option><option>ping_check</option><option>config_backup</option></select></div>
+    <div class="form-group"><label>Device IDs (comma separated)</label><input id="f-batch-devices" placeholder="1,2,3"></div>
+    <div class="form-actions">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="createBatchTask()">Create</button>
+    </div>`;
+  document.getElementById('modal-overlay').classList.add('show');
+}
+
+async function createBatchTask() {
+  const devices = document.getElementById('f-batch-devices').value.split(',').map(s => parseInt(s.trim())).filter(n => !isNaN(n));
+  const body = {
+    name: document.getElementById('f-batch-name').value,
+    task_type: document.getElementById('f-batch-type').value,
+    target_devices: devices
+  };
+  const res = await apiPost('/api/batch-tasks', body);
+  if (res.code === 0) { closeModal(); loadBatchTasks(); }
+  else alert('Error: ' + res.message);
+}
+
+// ── Resources ──
+async function loadResources() {
+  const did = document.getElementById('resource-device-filter')?.value || '';
+  const params = new URLSearchParams({hours: 24, page_size: 100});
+  if (did) params.set('device_id', did);
+  const res = await apiGet(`/api/resources/snapshots?${params}`);
+  if (res.code !== 0) {
+    document.getElementById('resources-content').innerHTML = `<div class="error">${res.message}</div>`;
+    return;
+  }
+  const snapshots = res.data;
+  // Group by device and show latest
+  const grouped = {};
+  snapshots.forEach(s => {
+    if (!grouped[s.device_id]) grouped[s.device_id] = [];
+    grouped[s.device_id].push(s);
+  });
+  let html = '';
+  for (const [did, snaps] of Object.entries(grouped)) {
+    const s = snaps[0];
+    html += `<div style="background:#161b22;border:1px solid #30363d;border-radius:6px;padding:12px;margin-bottom:8px">
+      <strong>${s.device_name}</strong> (ID:${did})<br>
+      <span>CPU: ${s.cpu_percent.toFixed(1)}% | Mem: ${s.memory_percent.toFixed(1)}% | Disk: ${s.disk_percent.toFixed(1)}% | Uptime: ${s.uptime_seconds}s</span><br>
+      <span style="font-size:11px;color:#484f58">Last: ${s.collected_at} | ${snaps.length} snapshots in period</span>
+    </div>`;
+  }
+  if (!html) html = '<div style="color:#8b949e">No resource data collected yet. The collector runs every 5 minutes.</div>';
+  document.getElementById('resources-content').innerHTML = html;
+}
+
+// Also load device list for resource filter
+async function loadResourceDeviceFilter() {
+  const res = await apiGet('/api/devices?page=1&page_size=100');
+  if (res.code === 0) {
+    const opts = res.data.items.map(d => `<option value="${d.id}">${d.name}</option>`).join('');
+    document.getElementById('resource-device-filter').innerHTML = '<option value="">All Devices</option>' + opts;
+  }
+}
+
+// ── Compliance ──
+async function loadComplianceRules(page=1) {
+  currentPage.cb = loadComplianceRules;
+  const res = await apiGet(`/api/compliance/rules?page=${page}&page_size=15`);
+  document.getElementById('compliance-rules-content').innerHTML = renderPaginated(res, items => {
+    return renderTable(
+      ['ID','Name','Category','Type','Expected','Severity','Enabled'],
+      items, ['id','name','category','rule_type','expected_value','severity','enabled']
+    );
+  });
+}
+
+async function loadComplianceResults(page=1) {
+  currentPage.cb = loadComplianceResults;
+  const res = await apiGet(`/api/compliance/results?page=${page}&page_size=15`);
+  document.getElementById('compliance-results-content').innerHTML = renderPaginated(res, items => {
+    return renderTable(
+      ['ID','Rule','Device','Status','Actual','Message','Checked'],
+      items, ['id','rule_name','device_name','status','actual_value','message','checked_at']
+    );
+  });
+}
+
+async function loadComplianceSummary() {
+  const res = await apiGet('/api/compliance/summary');
+  if (res.code === 0) {
+    const s = res.data;
+    document.getElementById('compliance-summary').innerHTML = `
+      <div class="stats-grid">
+        <div class="stat-card"><div class="label">Total Checks</div><div class="value">${s.total_checks}</div></div>
+        <div class="stat-card"><div class="label">Pass</div><div class="value" style="color:#3fb950">${s.pass}</div></div>
+        <div class="stat-card"><div class="label">Fail</div><div class="value" style="color:#f85149">${s.fail}</div></div>
+        <div class="stat-card"><div class="label">Pass Rate</div><div class="value">${s.pass_rate_pct}%</div></div>
+      </div>`;
+  }
+}
+
+async function runCompliance() {
+  const res = await apiPost('/api/compliance/run', {device_ids: null});
+  if (res.code === 0) {
+    loadComplianceResults();
+    loadComplianceSummary();
+  } else {
+    alert('Error: ' + res.message);
+  }
+}
+
+function openComplianceRuleModal() {
+  document.getElementById('modal-content').innerHTML = `
+    <h2>Add Compliance Rule</h2>
+    <div class="form-group"><label>Name</label><input id="f-comp-name"></div>
+    <div class="form-group"><label>Category</label><select id="f-comp-cat"><option>security</option><option>best_practice</option><option>performance</option></select></div>
+    <div class="form-group"><label>Rule Type</label><select id="f-comp-type"><option>config_check</option></select></div>
+    <div class="form-group"><label>Config Path</label><input id="f-comp-path" placeholder="ssh.version"></div>
+    <div class="form-group"><label>Expected Value</label><input id="f-comp-value" placeholder="2"></div>
+    <div class="form-group"><label>Severity</label><select id="f-comp-sev"><option>critical</option><option>high</option><option>warning</option><option>info</option></select></div>
+    <div class="form-actions">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="createComplianceRule()">Create</button>
+    </div>`;
+  document.getElementById('modal-overlay').classList.add('show');
+}
+
+async function createComplianceRule() {
+  const body = {
+    name: document.getElementById('f-comp-name').value,
+    category: document.getElementById('f-comp-cat').value,
+    rule_type: document.getElementById('f-comp-type').value,
+    config_path: document.getElementById('f-comp-path').value,
+    expected_value: document.getElementById('f-comp-value').value,
+    severity: document.getElementById('f-comp-sev').value
+  };
+  const res = await apiPost('/api/compliance/rules', body);
+  if (res.code === 0) { closeModal(); loadComplianceRules(); }
+  else alert('Error: ' + res.message);
+}
+
+// ── Init ──
+loadDashboard();
+loadResourceDeviceFilter();
+</script>
+</body>
+</html>
