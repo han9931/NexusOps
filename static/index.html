@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NexusOps Stage 3 - Network Automation Platform</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#0f1923;color:#e0e0e0;min-height:100vh}
+header{background:#1a2732;border-bottom:2px solid #2a7ab5;padding:12px 24px;display:flex;align-items:center;justify-content:space-between}
+header h1{font-size:1.3em;color:#4fc3f7}
+header .version{font-size:.8em;color:#78909c}
+nav{background:#15202b;padding:0 16px;overflow-x:auto;white-space:nowrap;border-bottom:1px solid #1e3a50}
+nav button{background:none;border:none;color:#78909c;padding:12px 20px;cursor:pointer;font-size:.9em;border-bottom:3px solid transparent;transition:all .2s}
+nav button:hover{color:#b0bec5;border-bottom-color:#2a7ab5}
+nav button.active{color:#4fc3f7;border-bottom-color:#4fc3f7}
+main{padding:20px 24px;max-width:1400px;margin:0 auto}
+.panel{display:none}
+.panel.active{display:block}
+.card{background:#1a2732;border:1px solid #1e3a50;border-radius:8px;padding:16px;margin-bottom:16px}
+.card h3{color:#4fc3f7;margin-bottom:12px;font-size:1em}
+.actions{margin-bottom:16px;display:flex;gap:8px;flex-wrap:wrap}
+button,select{background:#1e3a50;color:#e0e0e0;border:1px solid #2a7ab5;padding:8px 16px;border-radius:4px;cursor:pointer;font-size:.85em}
+button:hover{background:#2a7ab5}
+button.danger{background:#5c1a1a;border-color:#d32f2f}
+button.danger:hover{background:#d32f2f}
+input,textarea{background:#0d1a24;color:#e0e0e0;border:1px solid #1e3a50;padding:8px;border-radius:4px;font-size:.85em;width:100%}
+.form-group{margin-bottom:12px}
+.form-group label{display:block;margin-bottom:4px;color:#90a4ae;font-size:.85em}
+.form-row{display:flex;gap:12px}
+.form-row .form-group{flex:1}
+table{width:100%;border-collapse:collapse;font-size:.85em}
+th,td{padding:8px 12px;text-align:left;border-bottom:1px solid #1e3a50}
+th{color:#78909c;font-weight:600}
+tr:hover{background:rgba(42,122,181,.1)}
+.status-ok{color:#66bb6a}.status-warn{color:#ffa726}.status-err{color:#ef5350}
+.badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:.75em}
+.badge-online{background:#1b5e20;color:#66bb6a}
+.badge-offline{background:#4e342e;color:#ef5350}
+.badge-established{background:#1b5e20;color:#66bb6a}
+pre{background:#0d1a24;padding:12px;border-radius:4px;overflow-x:auto;font-size:.8em;max-height:400px;overflow-y:auto}
+.heatmap-grid{display:inline-block;line-height:0}
+.heatmap-cell{display:inline-block;width:6px;height:6px}
+.modal{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.7);z-index:100;align-items:center;justify-content:center}
+.modal.open{display:flex}
+.modal-content{background:#1a2732;border:1px solid #2a7ab5;border-radius:8px;padding:24px;max-width:600px;width:90%;max-height:80vh;overflow-y:auto}
+.result-box{margin-top:16px}
+</style>
+</head>
+<body>
+<header>
+<h1>NexusOps Stage 3</h1>
+<span class="version">v0.3.0 - Network Automation Platform</span>
+</header>
+<nav id="tabs">
+<button class="active" data-panel="templates">Config Templates</button>
+<button data-panel="scheduler">Task Scheduler</button>
+<button data-panel="bgp">BGP Monitor</button>
+<button data-panel="wireless">Wireless Manager</button>
+<button data-panel="workflow">Workflow Engine</button>
+<button data-panel="reports">Reports</button>
+<button data-panel="diag">Diagnostics</button>
+<button data-panel="datacenter">Datacenter 3D</button>
+</nav>
+<main>
+<!-- Templates Panel -->
+<section id="panel-templates" class="panel active">
+<div class="actions">
+<button onclick="loadTemplates()">Refresh</button>
+<button onclick="openTemplateModal()">+ New Template</button>
+</div>
+<div id="templates-list"></div>
+<div id="template-modal" class="modal">
+<div class="modal-content">
+<h3 id="template-modal-title">New Config Template</h3>
+<div class="form-group"><label>Name</label><input id="tmpl-name"></div>
+<div class="form-group"><label>Description</label><input id="tmpl-desc"></div>
+<div class="form-group"><label>Category</label><input id="tmpl-category" value="network"></div>
+<div class="form-group"><label>Version</label><input id="tmpl-version" value="1.0.0"></div>
+<div class="form-group"><label>Template Content (Jinja2-style)</label><textarea id="tmpl-content" rows="8" placeholder="hostname {{ hostname }} &#10;{% for intf in interfaces %}&#10;interface {{ intf.name }}&#10;{% endfor %}"></textarea></div>
+<div class="form-group"><label>Variables (JSON)</label><textarea id="tmpl-vars" rows="4" placeholder='{"hostname":"string","interfaces":"array"}'></textarea></div>
+<div class="actions">
+<button onclick="saveTemplate()">Save</button>
+<button onclick="closeTemplateModal()">Cancel</button>
+</div>
+</div></div>
+<div id="render-modal" class="modal">
+<div class="modal-content">
+<h3>Render Template</h3>
+<input type="hidden" id="render-tmpl-id">
+<div class="form-group"><label>Variables (JSON)</label><textarea id="render-vars" rows="8" placeholder='{"hostname":"router01","interfaces":[{"name":"Gig0/1","ip":"10.0.0.1","mask":"255.255.255.0"}]}'></textarea></div>
+<div class="actions">
+<button onclick="renderTemplate()">Render</button>
+<button onclick="document.getElementById('render-modal').classList.remove('open')">Close</button>
+</div>
+<div id="render-result" class="result-box"></div>
+</div></div>
+</section>
+
+<!-- Scheduler Panel -->
+<section id="panel-scheduler" class="panel">
+<div class="actions">
+<button onclick="loadTasks()">Refresh</button>
+<button onclick="openTaskModal()">+ New Task</button>
+<button onclick="loadSchedulerStatus()">Scheduler Status</button>
+</div>
+<div id="scheduler-status"></div>
+<div id="tasks-list"></div>
+<div id="task-modal" class="modal">
+<div class="modal-content">
+<h3 id="task-modal-title">New Scheduled Task</h3>
+<div class="form-group"><label>Name</label><input id="task-name"></div>
+<div class="form-group"><label>Description</label><input id="task-desc"></div>
+<div class="form-row">
+<div class="form-group"><label>Cron Expression (5-field)</label><input id="task-cron" placeholder="*/5 * * * *"></div>
+<div class="form-group"><label>Task Type</label><select id="task-type"><option value="backup">Backup</option><option value="bgp_check">BGP Check</option><option value="report">Report</option></select></div>
+</div>
+<div class="form-group"><label>Task Config (JSON)</label><textarea id="task-config" rows="3" placeholder='{"target":"all"}'></textarea></div>
+<div class="form-group"><label><input type="checkbox" id="task-enabled" checked> Enabled</label></div>
+<div class="actions">
+<button onclick="saveTask()">Save</button>
+<button onclick="closeTaskModal()">Cancel</button>
+</div>
+</div></div>
+</section>
+
+<!-- BGP Panel -->
+<section id="panel-bgp" class="panel">
+<div class="actions">
+<button onclick="loadBgpPeers()">Refresh Peers</button>
+<button onclick="loadBgpRoutes()">Load Routes</button>
+<button onclick="loadBgpChanges()">Detect Changes</button>
+</div>
+<div class="card"><h3>BGP Peers</h3><div id="bgp-peers-list"></div></div>
+<div class="card"><h3>BGP Routes</h3><div id="bgp-routes-list"></div></div>
+<div class="card"><h3>Prefix Changes</h3><div id="bgp-changes-list"></div></div>
+</section>
+
+<!-- Wireless Panel -->
+<section id="panel-wireless" class="panel">
+<div class="actions">
+<button onclick="loadWirelessAps()">Refresh APs</button>
+<button onclick="loadWirelessClients()">Load Clients</button>
+<button onclick="loadHeatmap()">Generate Heatmap</button>
+<button onclick="openDiscoverModal()">Discover APs</button>
+</div>
+<div class="card"><h3>Access Points</h3><div id="aps-list"></div></div>
+<div class="card"><h3>Clients</h3><div id="clients-list"></div></div>
+<div class="card"><h3>Signal Heatmap</h3><div id="heatmap-container"></div></div>
+<div id="discover-modal" class="modal">
+<div class="modal-content">
+<h3>Discover Access Points</h3>
+<div class="form-group"><label>Subnet</label><input id="discover-subnet" value="192.168.100.0/24"></div>
+<div class="actions">
+<button onclick="discoverAps()">Discover</button>
+<button onclick="document.getElementById('discover-modal').classList.remove('open')">Close</button>
+</div>
+<div id="discover-result" class="result-box"></div>
+</div></div>
+</section>
+
+<!-- Workflow Panel -->
+<section id="panel-workflow" class="panel">
+<div class="actions">
+<button onclick="loadWorkflowDefs()">Refresh Definitions</button>
+<button onclick="loadWorkflowRuns()">View Runs</button>
+<button onclick="openWorkflowModal()">+ New Workflow</button>
+</div>
+<div class="card"><h3>Workflow Definitions</h3><div id="workflow-defs-list"></div></div>
+<div class="card"><h3>Workflow Runs</h3><div id="workflow-runs-list"></div></div>
+<div id="workflow-modal" class="modal">
+<div class="modal-content">
+<h3 id="workflow-modal-title">New Workflow</h3>
+<div class="form-group"><label>Name</label><input id="wf-name"></div>
+<div class="form-group"><label>Description</label><input id="wf-desc"></div>
+<div class="form-group"><label>Version</label><input id="wf-version" value="1.0.0"></div>
+<div class="form-group"><label>Nodes (JSON)</label><textarea id="wf-nodes" rows="10" placeholder='[{"id":"n1","name":"Step 1","node_type":"script","config":{"script":"test"},"depends_on":[]}]'></textarea></div>
+<div class="actions">
+<button onclick="saveWorkflow()">Save</button>
+<button onclick="closeWorkflowModal()">Cancel</button>
+</div>
+</div></div>
+</section>
+
+<!-- Reports Panel -->
+<section id="panel-reports" class="panel">
+<div class="actions">
+<button onclick="loadReportTemplates()">Refresh Templates</button>
+<button onclick="openReportModal()">+ New Report</button>
+</div>
+<div class="card"><h3>Report Templates</h3><div id="report-templates-list"></div></div>
+<div class="card"><h3>Report History</h3><div id="report-history-list"></div></div>
+<div id="report-modal" class="modal">
+<div class="modal-content">
+<h3>New Report Template</h3>
+<div class="form-group"><label>Name</label><input id="rpt-name"></div>
+<div class="form-group"><label>Description</label><input id="rpt-desc"></div>
+<div class="form-group"><label>HTML Template</label><textarea id="rpt-html" rows="6" placeholder="<h1>{{title}}</h1><div>{{content}}</div>"></textarea></div>
+<div class="form-group"><label>Data Sources (JSON)</label><textarea id="rpt-datasources" rows="4" placeholder='[{"type":"sql","query":"SELECT * FROM bgp_peers"}]'></textarea></div>
+<div class="actions">
+<button onclick="saveReportTemplate()">Save</button>
+<button onclick="closeReportModal()">Cancel</button>
+</div>
+</div></div>
+</section>
+
+<!-- Diagnostics Panel -->
+<section id="panel-diag" class="panel">
+<div class="card">
+<h3>Ping</h3>
+<div class="form-row">
+<div class="form-group"><input id="ping-target" placeholder="Target (e.g., 8.8.8.8)"></div>
+<div class="form-group"><input id="ping-count" type="number" value="4" min="1" max="100" placeholder="Count"></div>
+<button onclick="runPing()">Ping</button>
+</div>
+<div id="ping-result" class="result-box"></div>
+</div>
+<div class="card">
+<h3>Traceroute</h3>
+<div class="form-row">
+<div class="form-group"><input id="trace-target" placeholder="Target (e.g., google.com)"></div>
+<div class="form-group"><input id="trace-hops" type="number" value="30" min="1" max="64" placeholder="Max Hops"></div>
+<button onclick="runTraceroute()">Trace</button>
+</div>
+<div id="trace-result" class="result-box"></div>
+</div>
+<div class="card">
+<h3>Port Scan</h3>
+<div class="form-row">
+<div class="form-group"><input id="scan-target" placeholder="Target (e.g., 192.168.1.1)"></div>
+<div class="form-group"><input id="scan-ports" placeholder="Port range (e.g., 1-1000)"></div>
+<button onclick="runPortScan()">Scan</button>
+</div>
+<div id="scan-result" class="result-box"></div>
+</div>
+<div class="card">
+<h3>MAC Lookup</h3>
+<div class="form-row">
+<div class="form-group"><input id="mac-addr" placeholder="MAC (e.g., aa:bb:cc:dd:ee:ff)"></div>
+<button onclick="runMacLookup()">Lookup</button>
+</div>
+<div id="mac-result" class="result-box"></div>
+</div>
+<div class="card">
+<h3>Diagnostic History</h3>
+<div class="actions"><button onclick="loadDiagHistory()">Refresh</button></div>
+<div id="diag-history"></div>
+</div>
+</section>
+
+<!-- Datacenter Panel -->
+<section id="panel-datacenter" class="panel">
+<div class="actions">
+<button onclick="loadDatacenterRooms()">Refresh Rooms</button>
+<button onclick="openRoomModal()">+ New Room</button>
+</div>
+<div id="rooms-list"></div>
+<div id="room-modal" class="modal">
+<div class="modal-content">
+<h3 id="room-modal-title">New Datacenter Room</h3>
+<div class="form-group"><label>Name</label><input id="room-name"></div>
+<div class="form-group"><label>Description</label><input id="room-desc"></div>
+<div class="form-row">
+<div class="form-group"><label>Width (m)</label><input id="room-width" type="number" step="0.1" value="10"></div>
+<div class="form-group"><label>Depth (m)</label><input id="room-depth" type="number" step="0.1" value="10"></div>
+<div class="form-group"><label>Height (m)</label><input id="room-height" type="number" step="0.1" value="3"></div>
+</div>
+<div class="actions">
+<button onclick="saveRoom()">Save</button>
+<button onclick="closeRoomModal()">Cancel</button>
+</div>
+</div></div>
+<div id="racks-panel" style="display:none">
+<div class="card"><h3>Racks</h3><div id="racks-list"></div></div>
+<div class="card"><h3>3D Scene JSON</h3><div id="scene-output"></div></div>
+</div>
+</section>
+</main>
+
+<script src="/js/domains/network.js"></script>
+<script>
+// Navigation
+document.getElementById('tabs').addEventListener('click',e=>{
+if(e.target.tagName==='BUTTON'){
+document.querySelectorAll('#tabs button').forEach(b=>b.classList.remove('active'));
+e.target.classList.add('active');
+document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+document.getElementById('panel-'+e.target.dataset.panel).classList.add('active');
+}
+});
+
+const API='';
+async function api(url,opt={}){
+const r=await fetch(API+url,{headers:{'Content-Type':'application/json'},...opt});
+return r.json();
+}
+
+// ===================== Templates =====================
+async function loadTemplates(){
+const d=await api('/api/templates');
+const c=document.getElementById('templates-list');
+if(d.err===0&&d.data){c.innerHTML=d.data.map(t=>`<div class="card">
+<h3>${t.name} <small style="color:#78909c">v${t.version} | ${t.category}</small></h3>
+<p>${t.description}</p>
+<pre>${escHtml(t.template_content)}</pre>
+<div class="actions">
+<button onclick="editTemplate(${t.id})">Edit</button>
+<button onclick="openRenderModal(${t.id})">Render</button>
+<button class="danger" onclick="deleteTemplate(${t.id})">Delete</button>
+</div></div>`).join('');}
+}
+async function saveTemplate(){
+const id=document.getElementById('tmpl-name').dataset.id;
+const body={
+name:document.getElementById('tmpl-name').value,
+description:document.getElementById('tmpl-desc').value,
+template_content:document.getElementById('tmpl-content').value,
+variables:JSON.parse(document.getElementById('tmpl-vars').value||'{}'),
+category:document.getElementById('tmpl-category').value,
+version:document.getElementById('tmpl-version').value
+};
+const d=id?await api('/api/templates/'+id,{method:'PUT',body:JSON.stringify(body)}):await api('/api/templates',{method:'POST',body:JSON.stringify(body)});
+if(d.err===0){closeTemplateModal();loadTemplates();}else alert(d.msg);
+}
+async function editTemplate(id){
+const d=await api('/api/templates/'+id);
+if(d.err===0&&d.data){
+const t=d.data;
+document.getElementById('tmpl-name').dataset.id=id;
+document.getElementById('template-modal-title').textContent='Edit Template';
+document.getElementById('tmpl-name').value=t.name;
+document.getElementById('tmpl-desc').value=t.description;
+document.getElementById('tmpl-content').value=t.template_content;
+document.getElementById('tmpl-vars').value=JSON.stringify(t.variables,null,2);
+document.getElementById('tmpl-category').value=t.category;
+document.getElementById('tmpl-version').value=t.version;
+document.getElementById('template-modal').classList.add('open');
+}
+}
+async function deleteTemplate(id){if(confirm('Delete?')){await api('/api/templates/'+id,{method:'DELETE'});loadTemplates();}}
+function openTemplateModal(){
+document.getElementById('tmpl-name').dataset.id='';
+document.getElementById('template-modal-title').textContent='New Config Template';
+document.getElementById('tmpl-name').value='';document.getElementById('tmpl-desc').value='';
+document.getElementById('tmpl-content').value='';document.getElementById('tmpl-vars').value='{}';
+document.getElementById('template-modal').classList.add('open');
+}
+function closeTemplateModal(){document.getElementById('template-modal').classList.remove('open');}
+function openRenderModal(id){
+document.getElementById('render-tmpl-id').value=id;
+document.getElementById('render-result').innerHTML='';
+document.getElementById('render-modal').classList.add('open');
+}
+async function renderTemplate(){
+const id=document.getElementById('render-tmpl-id').value;
+const vars=JSON.parse(document.getElementById('render-vars').value||'{}');
+const d=await api('/api/templates/render',{method:'POST',body:JSON.stringify({template_id:parseInt(id),variables:vars})});
+document.getElementById('render-result').innerHTML=d.err===0?`<h4>Rendered Output:</h4><pre>${escHtml(d.data.rendered)}</pre>`:`<p class="status-err">${d.msg}</p>`;
+}
+
+// ===================== Scheduler =====================
+async function loadTasks(){
+const d=await api('/api/scheduler/tasks');
+const c=document.getElementById('tasks-list');
+if(d.err===0&&d.data){c.innerHTML=d.data.map(t=>`<div class="card">
+<h3>${t.name} <span class="badge ${t.enabled?'badge-online':'badge-offline'}">${t.enabled?'Enabled':'Disabled'}</span></h3>
+<p>${t.description} | Type: ${t.task_type} | Cron: <code>${t.cron_expr}</code></p>
+<p>Last: ${t.last_run||'never'} | Next: ${t.next_run||'pending'}</p>
+<div class="actions">
+<button onclick="triggerTask(${t.id})">Run Now</button>
+<button class="danger" onclick="deleteTask(${t.id})">Delete</button>
+</div></div>`).join('');}
+}
+async function loadSchedulerStatus(){
+const d=await api('/api/scheduler/status');
+document.getElementById('scheduler-status').innerHTML=d.data?`<div class="card"><p>Status: ${d.data.status} | Interval: ${d.data.interval_seconds}s</p></div>`:'';
+}
+async function saveTask(){
+const body={
+name:document.getElementById('task-name').value,
+description:document.getElementById('task-desc').value,
+cron_expr:document.getElementById('task-cron').value,
+task_type:document.getElementById('task-type').value,
+task_config:JSON.parse(document.getElementById('task-config').value||'{}'),
+enabled:document.getElementById('task-enabled').checked
+};
+const d=await api('/api/scheduler/tasks',{method:'POST',body:JSON.stringify(body)});
+if(d.err===0){closeTaskModal();loadTasks();}else alert(d.msg);
+}
+async function triggerTask(id){await api('/api/scheduler/tasks/'+id+'/trigger',{method:'POST'});loadTasks();}
+async function deleteTask(id){if(confirm('Delete?')){await api('/api/scheduler/tasks/'+id,{method:'DELETE'});loadTasks();}}
+function openTaskModal(){document.getElementById('task-modal').classList.add('open');document.getElementById('task-name').value='';}
+function closeTaskModal(){document.getElementById('task-modal').classList.remove('open');}
+
+// ===================== BGP =====================
+async function loadBgpPeers(){
+const d=await api('/api/bgp/peers');
+document.getElementById('bgp-peers-list').innerHTML=d.data?renderTable(d.data,['id','peer_ip','local_as','remote_as','state','vendor','prefixes_received','uptime']):'No data';
+}
+async function loadBgpRoutes(){
+const d=await api('/api/bgp/routes');
+document.getElementById('bgp-routes-list').innerHTML=d.data?renderTable(d.data.slice(0,50),['id','prefix','next_hop','as_path','local_pref','med']):'No data';
+}
+async function loadBgpChanges(){
+const d=await api('/api/bgp/changes');
+document.getElementById('bgp-changes-list').innerHTML=d.data?renderTable(d.data,['prefix','old_next_hop','new_next_hop','change_type','detected_at']):'No changes';
+}
+
+// ===================== Wireless =====================
+async function loadWirelessAps(){
+const d=await api('/api/wireless/aps');
+document.getElementById('aps-list').innerHTML=d.data?renderTable(d.data,['id','name','ip_address','status','client_count','channel','location']):'No data';
+}
+async function loadWirelessClients(){
+const d=await api('/api/wireless/clients');
+document.getElementById('clients-list').innerHTML=d.data?renderTable(d.data.slice(0,50),['id','mac_address','ip_address','ssid','signal_strength']):'No data';
+}
+async function loadHeatmap(){
+const d=await api('/api/wireless/heatmap?width=80&height=40');
+const c=document.getElementById('heatmap-container');
+if(d.err===0&&d.data){
+let html='';
+for(let y=0;y<d.data.height;y++){
+for(let x=0;x<d.data.width;x++){
+let v=d.data.grid[y][x];
+let r=Math.round(((-20-Math.max(-100,v))/80)*200);
+let g=Math.round((Math.min(-30,Math.max(-100,v))+100)/70*100);
+let b=Math.round(((-100-Math.max(-100,v))/80)*200);
+html+=`<span class="heatmap-cell" style="background:rgb(${r},${g},${b})" title="(${x},${y}): ${v} dBm"></span>`;
+}
+html+='<br>';
+}
+c.innerHTML=html;
+}else{c.innerHTML='Error loading heatmap';}
+}
+async function discoverAps(){
+const subnet=document.getElementById('discover-subnet').value;
+const d=await api('/api/wireless/discover',{method:'POST',body:JSON.stringify({subnet})});
+document.getElementById('discover-result').innerHTML=d.err===0?`<p>Discovered ${d.data.length} APs</p>`:`<p class="status-err">${d.msg}</p>`;
+if(d.err===0)loadWirelessAps();
+}
+function openDiscoverModal(){document.getElementById('discover-modal').classList.add('open');}
+
+// ===================== Workflow =====================
+async function loadWorkflowDefs(){
+const d=await api('/api/workflows/definitions');
+document.getElementById('workflow-defs-list').innerHTML=d.data?d.data.map(w=>`<div class="card">
+<h3>${w.name} <small>v${w.version}</small></h3>
+<p>${w.description} | Nodes: ${w.nodes?w.nodes.length:0}</p>
+<div class="actions">
+<button onclick="runWorkflow(${w.id})">Execute</button>
+<button class="danger" onclick="deleteWorkflow(${w.id})">Delete</button>
+</div></div>`).join(''):'No data';
+}
+async function loadWorkflowRuns(){
+const d=await api('/api/workflows/runs');
+document.getElementById('workflow-runs-list').innerHTML=d.data?renderTable(d.data,['id','definition_id','status','started_at','completed_at','triggered_by']):'No data';
+}
+async function saveWorkflow(){
+const body={
+name:document.getElementById('wf-name').value,
+description:document.getElementById('wf-desc').value,
+nodes:JSON.parse(document.getElementById('wf-nodes').value||'[]'),
+version:document.getElementById('wf-version').value
+};
+const d=await api('/api/workflows/definitions',{method:'POST',body:JSON.stringify(body)});
+if(d.err===0){closeWorkflowModal();loadWorkflowDefs();}else alert(d.msg);
+}
+async function runWorkflow(id){const d=await api('/api/workflows/definitions/'+id+'/run',{method:'POST'});alert(d.err===0?'Workflow executed successfully':d.msg);loadWorkflowRuns();}
+async function deleteWorkflow(id){if(confirm('Delete?')){await api('/api/workflows/definitions/'+id,{method:'DELETE'});loadWorkflowDefs();}}
+function openWorkflowModal(){document.getElementById('workflow-modal').classList.add('open');}
+function closeWorkflowModal(){document.getElementById('workflow-modal').classList.remove('open');}
+
+// ===================== Reports =====================
+async function loadReportTemplates(){
+const d=await api('/api/reports/templates');
+document.getElementById('report-templates-list').innerHTML=d.data?d.data.map(r=>`<div class="card">
+<h3>${r.name}</h3><p>${r.description}</p>
+<div class="actions">
+<button onclick="generateReport(${r.id})">Generate</button>
+<button class="danger" onclick="deleteReportTemplate(${r.id})">Delete</button>
+</div></div>`).join(''):'No data';
+}
+async function saveReportTemplate(){
+const body={
+name:document.getElementById('rpt-name').value,
+description:document.getElementById('rpt-desc').value,
+template_html:document.getElementById('rpt-html').value,
+data_sources:JSON.parse(document.getElementById('rpt-datasources').value||'[]')
+};
+const d=await api('/api/reports/templates',{method:'POST',body:JSON.stringify(body)});
+if(d.err===0){closeReportModal();loadReportTemplates();}else alert(d.msg);
+}
+async function generateReport(id){
+const d=await api('/api/reports/generate',{method:'POST',body:JSON.stringify({template_id:id})});
+if(d.err===0){const w=window.open('');w.document.write(d.data.html);}else alert(d.msg);
+}
+async function deleteReportTemplate(id){if(confirm('Delete?')){await api('/api/reports/templates/'+id,{method:'DELETE'});loadReportTemplates();}}
+function openReportModal(){document.getElementById('report-modal').classList.add('open');}
+function closeReportModal(){document.getElementById('report-modal').classList.remove('open');}
+async function loadReportHistory(){
+const d=await api('/api/reports/history');
+document.getElementById('report-history-list').innerHTML=d.data?d.data.map(r=>`<div class="card"><small>${r.executed_at}</small> ${r.target}</div>`).join(''):'No history';
+}
+
+// ===================== Diagnostics =====================
+async function runPing(){
+const t=document.getElementById('ping-target').value,c=parseInt(document.getElementById('ping-count').value)||4;
+const d=await api('/api/diag/ping',{method:'POST',body:JSON.stringify({target:t,count:c})});
+document.getElementById('ping-result').innerHTML=d.data?renderPingResult(d.data):d.msg;
+}
+async function runTraceroute(){
+const t=document.getElementById('trace-target').value,h=parseInt(document.getElementById('trace-hops').value)||30;
+const d=await api('/api/diag/traceroute',{method:'POST',body:JSON.stringify({target:t,max_hops:h})});
+document.getElementById('trace-result').innerHTML=d.data?renderTraceResult(d.data):d.msg;
+}
+async function runPortScan(){
+const t=document.getElementById('scan-target').value,p=document.getElementById('scan-ports').value||'common';
+const d=await api('/api/diag/portscan',{method:'POST',body:JSON.stringify({target:t,port_range:p})});
+document.getElementById('scan-result').innerHTML=d.data?`<pre>Open ports: ${d.data.open_ports.join(', ')}\nScan time: ${d.data.scan_time_ms}ms</pre>`:d.msg;
+}
+async function runMacLookup(){
+const m=document.getElementById('mac-addr').value;
+const d=await api('/api/diag/mac-lookup/'+encodeURIComponent(m));
+document.getElementById('mac-result').innerHTML=d.data?`<pre>MAC: ${d.data.mac}\nVendor: ${d.data.vendor}\nDetails: ${d.data.vendor_details}</pre>`:d.msg;
+}
+async function loadDiagHistory(){
+const d=await api('/api/diag/history');
+document.getElementById('diag-history').innerHTML=d.data?d.data.map(r=>`<div class="card"><small>${r.executed_at}</small> <b>${r.tool_type}</b> -> ${r.target}</div>`).join(''):'No history';
+}
+function renderPingResult(d){return `<pre>PING ${d.target}: ${d.sent} sent, ${d.received} received, ${d.loss_percent.toFixed(1)}% loss
+rtt min/avg/max = ${d.min_rtt.toFixed(2)}/${d.avg_rtt.toFixed(2)}/${d.max_rtt.toFixed(2)} ms</pre>`;}
+function renderTraceResult(d){return `<pre>Traceroute to ${d.target} (max ${d.max_hops} hops)
+`+d.hops.map(h=>`${h.hop_number}  ${h.ip}  ${h.rtt1.toFixed(2)}ms  ${h.rtt2.toFixed(2)}ms  ${h.rtt3.toFixed(2)}ms`).join('\n')+'</pre>';}
+
+// ===================== Datacenter =====================
+async function loadDatacenterRooms(){
+const d=await api('/api/datacenter/rooms');
+document.getElementById('rooms-list').innerHTML=d.data?d.data.map(r=>`<div class="card">
+<h3>${r.name} <small>${r.width}x${r.depth}x${r.height}m</small></h3>
+<p>${r.description}</p>
+<div class="actions">
+<button onclick="loadRacks(${r.id})">View Racks</button>
+<button onclick="loadScene(${r.id})">3D Scene</button>
+<button class="danger" onclick="deleteRoom(${r.id})">Delete</button>
+</div></div>`).join(''):'No data';
+}
+async function saveRoom(){
+const body={
+name:document.getElementById('room-name').value,
+description:document.getElementById('room-desc').value,
+width:parseFloat(document.getElementById('room-width').value),
+depth:parseFloat(document.getElementById('room-depth').value),
+height:parseFloat(document.getElementById('room-height').value)
+};
+const d=await api('/api/datacenter/rooms',{method:'POST',body:JSON.stringify(body)});
+if(d.err===0){closeRoomModal();loadDatacenterRooms();}else alert(d.msg);
+}
+async function deleteRoom(id){if(confirm('Delete?')){await api('/api/datacenter/rooms/'+id,{method:'DELETE'});loadDatacenterRooms();}}
+function openRoomModal(){document.getElementById('room-modal').classList.add('open');}
+function closeRoomModal(){document.getElementById('room-modal').classList.remove('open');}
+async function loadRacks(roomId){
+const d=await api('/api/datacenter/rooms/'+roomId+'/racks');
+document.getElementById('racks-panel').style.display='block';
+document.getElementById('racks-list').innerHTML=d.data?renderTable(d.data,['id','name','position_x','position_y','position_z','height','device_count']):'No racks';
+}
+async function loadScene(roomId){
+const d=await api('/api/datacenter/scene/'+roomId);
+document.getElementById('scene-output').innerHTML='<pre>'+JSON.stringify(d.data,null,2)+'</pre>';
+}
+
+// Utility
+function escHtml(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function renderTable(data,cols){
+let h='<table><tr>'+cols.map(c=>'<th>'+c+'</th>').join('')+'</tr>';
+data.forEach(r=>{h+='<tr>'+cols.map(c=>'<td>'+escHtml(String(r[c]??''))+'</td>').join('')+'</tr>';});
+return h+'</table>';
+}
+</script>
+</body>
+</html>
