@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NexusOps Stage 4 - AIOps Platform</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0f172a; color: #e2e8f0; min-height: 100vh; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 2rem; }
+        header { text-align: center; padding: 3rem 0; border-bottom: 1px solid #334155; margin-bottom: 2rem; }
+        h1 { font-size: 2.5rem; color: #38bdf8; margin-bottom: 0.5rem; }
+        .subtitle { color: #94a3b8; font-size: 1.1rem; }
+        .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.5rem; margin: 2rem 0; }
+        .feature-card { background: #1e293b; border-radius: 12px; padding: 1.5rem; border: 1px solid #334155; transition: transform 0.2s, border-color 0.2s; }
+        .feature-card:hover { transform: translateY(-2px); border-color: #38bdf8; }
+        .feature-card h3 { color: #38bdf8; font-size: 1.2rem; margin-bottom: 0.5rem; }
+        .feature-card p { color: #94a3b8; font-size: 0.9rem; line-height: 1.5; }
+        .endpoint { display: inline-block; background: #334155; color: #38bdf8; padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.8rem; margin-top: 0.5rem; font-family: monospace; }
+        .api-section { margin: 2rem 0; }
+        .api-section h2 { color: #e2e8f0; margin-bottom: 1rem; font-size: 1.5rem; border-bottom: 1px solid #334155; padding-bottom: 0.5rem; }
+        .api-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0.75rem; }
+        .api-item { background: #1e293b; border-radius: 8px; padding: 0.75rem 1rem; }
+        .api-item .method { font-weight: bold; font-size: 0.8rem; margin-right: 0.5rem; }
+        .method.get { color: #4ade80; }
+        .method.post { color: #facc15; }
+        .method.delete { color: #f87171; }
+        .api-path { font-family: monospace; font-size: 0.85rem; color: #cbd5e1; }
+        footer { text-align: center; padding: 2rem; color: #64748b; font-size: 0.85rem; border-top: 1px solid #334155; margin-top: 3rem; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>NexusOps Stage 4</h1>
+            <p class="subtitle">AIOps Platform - LLM Router, ReAct Diagnosis, RAG Knowledge Base, Config Generator, Alert Correlator, Forecaster, Remediation Engine</p>
+        </header>
+
+        <div class="features">
+            <div class="feature-card">
+                <h3>LLM Router</h3>
+                <p>Intelligent LLM request routing with model selection and response simulation for incident analysis and troubleshooting.</p>
+                <span class="endpoint">POST /api/v1/ai/chat</span>
+            </div>
+            <div class="feature-card">
+                <h3>ReAct Diagnosis Engine</h3>
+                <p>Multi-step reasoning engine that follows the ReAct (Reasoning + Acting) pattern to diagnose incidents step by step.</p>
+                <span class="endpoint">POST /api/v1/ai/diagnose</span>
+            </div>
+            <div class="feature-card">
+                <h3>RAG Knowledge Base</h3>
+                <p>Retrieval-Augmented Generation system for storing, searching, and querying operational knowledge documents.</p>
+                <span class="endpoint">POST /api/v1/knowledge/query</span>
+            </div>
+            <div class="feature-card">
+                <h3>Config Generator</h3>
+                <p>Automated network device configuration generation for Cisco, Juniper, and other vendors with template support.</p>
+                <span class="endpoint">POST /api/v1/config/generate</span>
+            </div>
+            <div class="feature-card">
+                <h3>Alert Correlator</h3>
+                <p>Alert correlation engine that groups related alerts, detects patterns, and identifies root cause alerts.</p>
+                <span class="endpoint">POST /api/v1/alerts/correlate</span>
+            </div>
+            <div class="feature-card">
+                <h3>Forecaster</h3>
+                <p>Time-series forecasting with trend detection, seasonality analysis, and confidence intervals for metric prediction.</p>
+                <span class="endpoint">POST /api/v1/forecast</span>
+            </div>
+        </div>
+
+        <div class="api-section">
+            <h2>API Endpoints</h2>
+            <div class="api-grid">
+                <div class="api-item"><span class="method get">GET</span><span class="api-path">/api/v1/health</span></div>
+                <div class="api-item"><span class="method get">GET</span><span class="api-path">/api/v1/health/ready</span></div>
+                <div class="api-item"><span class="method post">POST</span><span class="api-path">/api/v1/ai/chat</span></div>
+                <div class="api-item"><span class="method post">POST</span><span class="api-path">/api/v1/ai/diagnose</span></div>
+                <div class="api-item"><span class="method get">GET</span><span class="api-path">/api/v1/ai/tools</span></div>
+                <div class="api-item"><span class="method post">POST</span><span class="api-path">/api/v1/ai/tools/execute</span></div>
+                <div class="api-item"><span class="method post">POST</span><span class="api-path">/api/v1/knowledge/ingest</span></div>
+                <div class="api-item"><span class="method post">POST</span><span class="api-path">/api/v1/knowledge/query</span></div>
+                <div class="api-item"><span class="method get">GET</span><span class="api-path">/api/v1/knowledge/search</span></div>
+                <div class="api-item"><span class="method get">GET</span><span class="api-path">/api/v1/knowledge/stats</span></div>
+                <div class="api-item"><span class="method post">POST</span><span class="api-path">/api/v1/forecast</span></div>
+                <div class="api-item"><span class="method post">POST</span><span class="api-path">/api/v1/metrics</span></div>
+                <div class="api-item"><span class="method post">POST</span><span class="api-path">/api/v1/alerts/ingest</span></div>
+                <div class="api-item"><span class="method post">POST</span><span class="api-path">/api/v1/alerts/correlate</span></div>
+                <div class="api-item"><span class="method post">POST</span><span class="api-path">/api/v1/config/generate</span></div>
+                <div class="api-item"><span class="method get">GET</span><span class="api-path">/api/v1/config/templates</span></div>
+                <div class="api-item"><span class="method post">POST</span><span class="api-path">/api/v1/remediation/plan</span></div>
+                <div class="api-item"><span class="method post">POST</span><span class="api-path">/api/v1/remediation/execute</span></div>
+                <div class="api-item"><span class="method get">GET</span><span class="api-path">/api/v1/remediation/history</span></div>
+            </div>
+        </div>
+
+        <footer>
+            <p>NexusOps v0.4.0 | AIOps Platform | Stage 4</p>
+        </footer>
+    </div>
+</body>
+</html>
