@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NexusOps Stage 5 - Enterprise Platform</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0f172a; color: #e2e8f0; min-height: 100vh; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 2rem; }
+        header { text-align: center; padding: 3rem 0; border-bottom: 1px solid #334155; margin-bottom: 2rem; }
+        h1 { font-size: 2.5rem; color: #a78bfa; margin-bottom: 0.5rem; }
+        .subtitle { color: #94a3b8; font-size: 1.1rem; }
+        .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.5rem; margin: 2rem 0; }
+        .feature-card { background: #1e293b; border-radius: 12px; padding: 1.5rem; border: 1px solid #334155; transition: transform 0.2s, border-color 0.2s; }
+        .feature-card:hover { transform: translateY(-2px); border-color: #a78bfa; }
+        .feature-card h3 { color: #a78bfa; font-size: 1.2rem; margin-bottom: 0.5rem; }
+        .feature-card p { color: #94a3b8; font-size: 0.9rem; line-height: 1.5; }
+        .endpoint { display: inline-block; background: #334155; color: #a78bfa; padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.8rem; margin-top: 0.5rem; font-family: monospace; }
+        .api-section { margin: 2rem 0; }
+        .api-section h2 { color: #e2e8f0; margin-bottom: 1rem; font-size: 1.5rem; border-bottom: 1px solid #334155; padding-bottom: 0.5rem; }
+        .api-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0.5rem; }
+        .api-item { background: #1e293b; border-radius: 8px; padding: 0.5rem 0.75rem; }
+        .api-item .method { font-weight: bold; font-size: 0.75rem; margin-right: 0.5rem; }
+        .method.get { color: #4ade80; }
+        .method.post { color: #facc15; }
+        .method.put { color: #60a5fa; }
+        .method.delete { color: #f87171; }
+        .api-path { font-family: monospace; font-size: 0.8rem; color: #cbd5e1; }
+        .deploy-info { background: #1e293b; border-radius: 12px; padding: 1.5rem; margin: 2rem 0; border: 1px solid #334155; }
+        .deploy-info h3 { color: #a78bfa; margin-bottom: 1rem; }
+        .deploy-info pre { background: #0f172a; padding: 1rem; border-radius: 8px; overflow-x: auto; color: #94a3b8; font-size: 0.85rem; }
+        footer { text-align: center; padding: 2rem; color: #64748b; font-size: 0.85rem; border-top: 1px solid #334155; margin-top: 3rem; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>NexusOps Stage 5</h1>
+            <p class="subtitle">Enterprise Platform - Plugin Registry, Pipeline Engine, WASM Engine, Notification Manager (5 channels), RBAC Auth, Dashboard Service</p>
+        </header>
+
+        <div class="features">
+            <div class="feature-card">
+                <h3>Plugin Registry</h3>
+                <p>Centralized plugin management with registration, versioning, configuration schemas, and lifecycle management.</p>
+                <span class="endpoint">POST /api/v1/plugins</span>
+            </div>
+            <div class="feature-card">
+                <h3>Pipeline Engine</h3>
+                <p>Multi-stage pipeline execution engine with stage-based progress tracking, retry logic, and execution history.</p>
+                <span class="endpoint">POST /api/v1/pipelines/:id/execute</span>
+            </div>
+            <div class="feature-card">
+                <h3>WASM Engine (Simulated)</h3>
+                <p>WebAssembly plugin sandbox with module upload, validation, memory limits, and function execution simulation.</p>
+                <span class="endpoint">POST /api/v1/wasm/upload</span>
+            </div>
+            <div class="feature-card">
+                <h3>Notification Manager</h3>
+                <p>5-channel notification system: Email (SMTP), Slack (webhook), Webhook (HTTP), SMS (Twilio), PagerDuty (routing key).</p>
+                <span class="endpoint">POST /api/v1/notifications/send</span>
+            </div>
+            <div class="feature-card">
+                <h3>RBAC Auth Engine</h3>
+                <p>Role-based access control with JWT token auth, password hashing (SHA-256), and granular permission checks.</p>
+                <span class="endpoint">POST /api/v1/auth/login</span>
+            </div>
+            <div class="feature-card">
+                <h3>Dashboard Service</h3>
+                <p>Aggregated system dashboard with health metrics, plugin/pipeline stats, user activity feed, and widget layout.</p>
+                <span class="endpoint">GET /api/v1/dashboard/summary</span>
+            </div>
+        </div>
+
+        <div class="deploy-info">
+            <h3>Deployment</h3>
+            <pre># Docker
+docker build -t nexus-ops-stage5 .
+docker run -p 3005:3005 nexus-ops-stage5
+
+# Docker Compose
+docker-compose up -d
+
+# Systemd
+sudo systemctl start nexus-ops</pre>
+        </div>
+
+        <div class="api-section">
+            <h2>API Endpoints</h2>
+            <div class="api-grid">
+                <div class="api-item"><span class="method get">GET</span><span class="api-path">/api/v1/health</span></div>
+                <div class="api-item"><span class="method get">GET</span><span class="api-path">/api/v1/health/ready</span></div>
+                <div class="api-item"><span class="method post">POST</span><span class="api-path">/api/v1/plugins</span></div>
+                <div class="api-item"><span class="method get">GET</span><span class="api-path">/api/v1/plugins</span></div>
+                <div class="api-item"><span class="method post">POST</span><span class="api-path">/api/v1/plugins/execute</span></div>
+                <div class="api-item"><span class="method post">POST</span><span class="api-path">/api/v1/wasm/upload</span></div>
+                <div class="api-item"><span class="method post">POST</span><span class="api-path">/api/v1/wasm/execute</span></div>
+                <div class="api-item"><span class="method post">POST</span><span class="api-path">/api/v1/pipelines</span></div>
+                <div class="api-item"><span class="method get">GET</span><span class="api-path">/api/v1/pipelines</span></div>
+                <div class="api-item"><span class="method post">POST</span><span class="api-path">/api/v1/notifications/send</span></div>
+                <div class="api-item"><span class="method get">GET</span><span class="api-path">/api/v1/notifications/channels</span></div>
+                <div class="api-item"><span class="method post">POST</span><span class="api-path">/api/v1/auth/login</span></div>
+                <div class="api-item"><span class="method get">GET</span><span class="api-path">/api/v1/auth/roles</span></div>
+                <div class="api-item"><span class="method post">POST</span><span class="api-path">/api/v1/users</span></div>
+                <div class="api-item"><span class="method get">GET</span><span class="api-path">/api/v1/users</span></div>
+                <div class="api-item"><span class="method get">GET</span><span class="api-path">/api/v1/dashboard/summary</span></div>
+                <div class="api-item"><span class="method get">GET</span><span class="api-path">/api/v1/dashboard/metrics</span></div>
+                <div class="api-item"><span class="method get">GET</span><span class="api-path">/api/v1/dashboard/activity</span></div>
+                <div class="api-item"><span class="method get">GET</span><span class="api-path">/api/v1/dashboard/layout</span></div>
+                <div class="api-item"><span class="method post">POST</span><span class="api-path">/api/v1/audit/log</span></div>
+                <div class="api-item"><span class="method get">GET</span><span class="api-path">/api/v1/audit/logs</span></div>
+            </div>
+        </div>
+
+        <footer>
+            <p>NexusOps v0.5.0 | Enterprise Platform | Stage 5</p>
+        </footer>
+    </div>
+</body>
+</html>

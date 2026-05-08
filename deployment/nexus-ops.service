@@ -1,0 +1,58 @@
+# NexusOps Stage 5 - systemd Service Unit
+# Installation:
+#   sudo cp nexus-ops.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable nexus-ops
+#   sudo systemctl start nexus-ops
+
+[Unit]
+Description=NexusOps Stage 5 Enterprise Platform
+Documentation=https://nexusops.local/docs
+After=network.target network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=nexusops
+Group=nexusops
+WorkingDirectory=/opt/nexusops/stage5
+ExecStart=/opt/nexusops/stage5/nexus-ops-stage5
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=5
+StartLimitInterval=60
+StartLimitBurst=3
+
+# Environment
+Environment=RUST_LOG=nexus_ops_stage5=info
+Environment=DB_PATH=/opt/nexusops/stage5/data/nexusops_stage5.db
+
+# Security hardening
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/opt/nexusops/stage5/data
+ReadOnlyPaths=/opt/nexusops/stage5/static
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+MemoryDenyWriteExecute=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+
+# Resource limits
+LimitNOFILE=65535
+LimitNPROC=4096
+MemoryMax=2G
+CPUQuota=200%
+
+# Logging
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=nexus-ops-stage5
+
+[Install]
+WantedBy=multi-user.target
