@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NexusOps Stage 1 - Network Device Management</title>
+  <link rel="stylesheet" href="/static/css/themes.css">
+  <link rel="stylesheet" href="/static/css/layout.css">
+  <link rel="stylesheet" href="/static/css/components.css">
+</head>
+<body>
+  <div class="app-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <span class="brand-logo">NO</span>
+        <span class="brand-text">NexusOps</span>
+      </div>
+      <nav class="sidebar-nav">
+        <a class="nav-item active" data-tab="devices" href="#" onclick="switchTab('devices')">
+          <span class="nav-icon">&#9881;</span>
+          <span class="nav-label">Devices</span>
+        </a>
+        <a class="nav-item" data-tab="dashboard" href="#" onclick="switchTab('dashboard')">
+          <span class="nav-icon">&#9776;</span>
+          <span class="nav-label">Dashboard</span>
+        </a>
+        <a class="nav-item" data-tab="health" href="#" onclick="switchTab('health')">
+          <span class="nav-icon">&#10003;</span>
+          <span class="nav-label">Health</span>
+        </a>
+      </nav>
+      <div class="sidebar-footer">
+        <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">
+          <span class="theme-icon-dark">&#9789;</span>
+          <span class="theme-icon-light">&#9728;</span>
+        </button>
+        <span class="version-text">Stage 1 v0.1.0</span>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="content" id="main-content">
+      <!-- Devices Tab -->
+      <div class="tab-panel active" id="tab-devices">
+        <!-- Stats Cards -->
+        <div class="stats-row" id="stats-row"></div>
+
+        <!-- Toolbar -->
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <input type="text" class="search-input" id="search-input" placeholder="Search devices..." oninput="onSearch()">
+            <select class="filter-select" id="filter-vendor" onchange="onFilter()">
+              <option value="">All Vendors</option>
+            </select>
+            <select class="filter-select" id="filter-status" onchange="onFilter()">
+              <option value="">All Statuses</option>
+              <option value="online">Online</option>
+              <option value="offline">Offline</option>
+              <option value="warning">Warning</option>
+              <option value="unknown">Unknown</option>
+            </select>
+          </div>
+          <div class="toolbar-right">
+            <button class="btn btn-primary" onclick="openAddModal()">+ Add Device</button>
+          </div>
+        </div>
+
+        <!-- Device Table -->
+        <div class="table-container" id="device-table"></div>
+
+        <!-- Pagination -->
+        <div class="pagination" id="pagination"></div>
+      </div>
+
+      <!-- Dashboard Tab -->
+      <div class="tab-panel" id="tab-dashboard">
+        <div class="empty-state">
+          <h2>Dashboard</h2>
+          <p>Dashboard and analytics will be added in Stage 2.</p>
+        </div>
+      </div>
+
+      <!-- Health Tab -->
+      <div class="tab-panel" id="tab-health">
+        <div class="empty-state" id="health-content">
+          <p>Loading health status...</p>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Add/Edit Device Modal -->
+  <div class="modal-overlay" id="device-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modal-title">Add Device</h3>
+        <button class="modal-close" onclick="closeModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="device-form" onsubmit="submitDevice(event)">
+          <input type="hidden" id="device-id">
+          <div class="form-group">
+            <label for="device-name">Name</label>
+            <input type="text" id="device-name" class="form-input" required placeholder="e.g. Core-SW-01">
+          </div>
+          <div class="form-group">
+            <label for="device-ip">IP Address</label>
+            <input type="text" id="device-ip" class="form-input" required placeholder="e.g. 10.0.1.1">
+          </div>
+          <div class="form-group">
+            <label for="device-vendor">Vendor</label>
+            <input type="text" id="device-vendor" class="form-input" required placeholder="e.g. Cisco">
+          </div>
+          <div class="form-group">
+            <label for="device-model">Model</label>
+            <input type="text" id="device-model" class="form-input" required placeholder="e.g. Catalyst 9300">
+          </div>
+          <div class="form-group">
+            <label for="device-status">Status</label>
+            <select id="device-status" class="form-input" required>
+              <option value="">-- Select --</option>
+              <option value="online">Online</option>
+              <option value="offline">Offline</option>
+              <option value="warning">Warning</option>
+              <option value="unknown">Unknown</option>
+            </select>
+          </div>
+          <div class="modal-actions">
+            <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+            <button type="submit" class="btn btn-primary" id="modal-submit-btn">Save</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <script src="/static/js/api-client.js"></script>
+  <script src="/static/js/table.js"></script>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

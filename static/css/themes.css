@@ -1,0 +1,104 @@
+/* ===== CSS Variable Theme System ===== */
+
+:root,
+[data-theme="dark"] {
+  --color-bg-primary: #0f1923;
+  --color-bg-secondary: #1a2736;
+  --color-bg-tertiary: #233044;
+  --color-bg-hover: #2a3f55;
+
+  --color-sidebar-bg: #0d1520;
+  --color-sidebar-hover: #1a2a3d;
+  --color-sidebar-active: #1e88e5;
+
+  --color-text-primary: #e8edf2;
+  --color-text-secondary: #9aafc4;
+  --color-text-muted: #5e748b;
+
+  --color-border: #2a3f55;
+  --color-border-light: #354f6b;
+
+  --color-accent: #1e88e5;
+  --color-accent-hover: #42a5f5;
+  --color-accent-subtle: rgba(30, 136, 229, 0.15);
+
+  --color-success: #4caf50;
+  --color-success-bg: rgba(76, 175, 80, 0.15);
+  --color-warning: #ff9800;
+  --color-warning-bg: rgba(255, 152, 0, 0.15);
+  --color-danger: #ef5350;
+  --color-danger-bg: rgba(239, 83, 80, 0.15);
+  --color-info: #26c6da;
+  --color-info-bg: rgba(38, 198, 218, 0.15);
+
+  --color-table-stripe: rgba(255, 255, 255, 0.02);
+  --color-table-hover: rgba(30, 136, 229, 0.08);
+
+  --color-input-bg: #152230;
+  --color-input-border: #2a3f55;
+  --color-input-focus: #1e88e5;
+
+  --color-modal-overlay: rgba(0, 0, 0, 0.6);
+  --color-modal-bg: #1a2736;
+
+  --color-toast-success: #4caf50;
+  --color-toast-error: #ef5350;
+  --color-toast-info: #1e88e5;
+
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.5);
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+}
+
+[data-theme="light"] {
+  --color-bg-primary: #f5f7fa;
+  --color-bg-secondary: #ffffff;
+  --color-bg-tertiary: #e8ecf1;
+  --color-bg-hover: #dce3ea;
+
+  --color-sidebar-bg: #1a2736;
+  --color-sidebar-hover: #233044;
+  --color-sidebar-active: #42a5f5;
+
+  --color-text-primary: #1a2736;
+  --color-text-secondary: #5e748b;
+  --color-text-muted: #9aafc4;
+
+  --color-border: #dce3ea;
+  --color-border-light: #e8ecf1;
+
+  --color-accent: #1e88e5;
+  --color-accent-hover: #1565c0;
+  --color-accent-subtle: rgba(30, 136, 229, 0.1);
+
+  --color-success: #388e3c;
+  --color-success-bg: rgba(76, 175, 80, 0.12);
+  --color-warning: #f57c00;
+  --color-warning-bg: rgba(255, 152, 0, 0.12);
+  --color-danger: #d32f2f;
+  --color-danger-bg: rgba(239, 83, 80, 0.12);
+  --color-info: #0097a7;
+  --color-info-bg: rgba(38, 198, 218, 0.12);
+
+  --color-table-stripe: rgba(0, 0, 0, 0.02);
+  --color-table-hover: rgba(30, 136, 229, 0.06);
+
+  --color-input-bg: #ffffff;
+  --color-input-border: #d0d7e0;
+  --color-input-focus: #1e88e5;
+
+  --color-modal-overlay: rgba(0, 0, 0, 0.4);
+  --color-modal-bg: #ffffff;
+
+  --color-toast-success: #388e3c;
+  --color-toast-error: #d32f2f;
+  --color-toast-info: #1565c0;
+
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.12);
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.16);
+}
